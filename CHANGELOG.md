@@ -2,6 +2,22 @@
 
 > 本文件由 `matrix-tools/scripts/gen_changelogs.py` 从 git 历史生成，按 tag 切段、取每段内的 conventional commit 渲染。
 
+## [v0.2.2] — 2026-12-27
+
+- 文档：IsJSIdent/Normalize 口径写实为 IdentifierName（#3）
+
+仓库 Stable 纪律只允许 additive（改语义算 breaking）：不改 IsJSIdent /
+Normalize 对保留字的放行行为，按 issue 给出的兼容修法把 doc 说清——两者
+判/产的是 ECMAScript 标识符**名字**（IdentifierName，可作属性名
+host.<净化名>，保留字在属性名位置合法），不排除 class/await/yield 等 16 个
+保留字；保留字不能作绑定标识符（var class = 1 是 SyntaxError），把净化名
+当绑定/解构/裸名被调用者用的下游须自行避开保留字。
+- toolname.go：包注释新增「IdentifierName ≠ 绑定标识符」一节；IsJSIdent /
+  Normalize doc 改写并点名保留字口径
+- README.md：定位行、规则表、API 段同步该口径与迁移边界
+- 回归测试：issue3_test.go 钉住 16 个保留字全部原样放行 + 非法字符对照
+
+
 ## [v0.2.1] — 2026-11-23
 
 - CI：薄调用层加 tag 触发器——打 tag 会跑共享门禁 5 个档位
