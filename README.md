@@ -1,6 +1,6 @@
 # toolname
 
-工具名 → 程序内可用的标识符：一条**单一真相**（规范名判定 `IsJSIdent` + 规整 `Normalize`）—— oagentkit 模块矩阵 **tier 0**（基础层：纯标准库、零第三方依赖、零重量级地板）。
+工具名 → 程序内可用的标识符**名字**（IdentifierName）：一条**单一真相**（规范名判定 `IsJSIdent` + 规整 `Normalize`）—— oagentkit 模块矩阵 **tier 0**（基础层：纯标准库、零第三方依赖、零重量级地板）。
 
 ```bash
 go get github.com/oagentkit/toolname
@@ -31,7 +31,7 @@ go get github.com/oagentkit/toolname
 
 | 输入 | 结果 | 说明 |
 |---|---|---|
-| `get_logs` | `get_logs` | 合法 JS 标识符，原样保留 |
+| `get_logs` | `get_logs` | 合法 JS 标识符名字（IdentifierName），原样保留 |
 | `9lives` | `_9lives` | 数字开头 → 前置 `_` |
 | `-x-` | `x_` | 前导非法字符**跳过**（不记 `_`）；已开始后的非法字符记 `_` |
 | `get-logs` | `get_logs` | `-` 记为 `_` |
@@ -43,10 +43,12 @@ go get github.com/oagentkit/toolname
 
 ## API
 
-- `IsJSIdent(s string) bool` —— s 能否**直接**作为 JS 标识符使用（只问「原样用行不行」）
+- `IsJSIdent(s string) bool` —— s 是否为合法的 JS 标识符**名字**（IdentifierName；只问「原样用行不行」）
 - `Normalize(name string) string` —— 不行的话该用哪个（问「不行的话用什么」）
 
 两者必须用同一套字符规则，否则会出现「这里说行、那里规整成另一个」的夹缝。
+
+> **IdentifierName ≠ 绑定标识符**：两者判/产的是标识符**名字**（字母/数字/`_`/`$` 且首位非数字），**不排除保留字**——`class` / `await` / `yield` / `delete` / `new` / `switch` 等 16 个保留字原样放行（主消费面 `host.<净化名>` 是属性名位置，`host.class` 属性访问合法）。保留字按规范不能作绑定标识符（`var class = 1` 是 SyntaxError）：把净化名当绑定名、解构名或裸名被调用者用的下游，须自行避开保留字（如追加后缀）。这是 v0.1.0 起的既有语义（Stable：改语义算 breaking），文档按同一口径写实（#3）。
 
 ## 迁移
 
