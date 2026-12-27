@@ -1,4 +1,4 @@
-// Package toolname 工具名 → 程序内可用的标识符：一条**单一真相**。
+// Package toolname 工具名 → 程序内可用的标识符**名字**（IdentifierName）：一条**单一真相**。
 //
 // 生命周期: Stable（v0.33.0 定级）——只允许 additive 变更（新增导出符号 /
 // 新增方法且给零值默认实现 / 新增错误值）；改签名、改语义、改默认值、
@@ -42,6 +42,18 @@
 // 「前导非法字符跳过而不是记为 _」是刻意的：`-x-` 规整成 `x_` 而不是 `_x_`，
 // 前者读起来像名字，后者像内部产物。
 //
+// # 判定与产出的是 IdentifierName，不是保留字安全的绑定标识符
+//
+// 本包判/产的是 ECMAScript 的 IdentifierName（合法标识符**名字**）：字母、
+// 数字、_、$ 且首位非数字——**不排除保留字**（class / await / yield / delete /
+// new / switch 等原样放行）。主消费面是属性名位置（kernel 的 ptc 把绑定挂在
+// `host.<净化名>` 上，`host.class` 属性访问合法），该位置保留字合法，故
+// IsJSIdent("class") 为 true、Normalize("class") 为 "class"。保留字按规范
+// **不能作绑定标识符**（`var class = 1` 是 SyntaxError）；要把结果当绑定名、
+// 解构名或裸名被调用者用的下游，必须自行避开保留字（如追加后缀）。
+// 这是 v0.1.0 起的既有语义（本仓 Stable：改语义算 breaking），文档按同一
+// 口径写实（oagentkit/toolname#3）。
+//
 // # 撞名是调用方的事，本包不拦
 //
 // `get-logs` 与 `get_logs` 规整后同名。拦不拦、报什么错，取决于调用方
@@ -49,7 +61,14 @@
 // 本包只提供规则，不做集合级别的判定。
 package toolname
 
-// IsJSIdent 判定 s 能否**直接**作为 JS 标识符使用。
+// IsJSIdent 判定 s 是否为合法的 JS 标识符**名字**（IdentifierName：字母/数字/_/$，
+// 首位不能是数字，可作属性名 `host.<名>`）。
+//
+// ⚠️ 不排除 ECMAScript 保留字：class / await / yield / static / implements /
+// interface / package / let / enum / delete / switch / new / function / return /
+// void / typeof 等原样返回 true——属性名位置保留字合法，但保留字**不能作绑定
+// 标识符**（`var class = 1` / `class(h)` 均为 SyntaxError）。把结果当绑定名、
+// 解构名或裸名被调用者用时，调用方须自行避开保留字（oagentkit/toolname#3）。
 //
 // 与 Normalize 的区别：IsJSIdent 只问「原样用行不行」，
 // Normalize 问「不行的话该用哪个」。两者必须用同一套字符规则，
@@ -72,7 +91,7 @@ func IsJSIdent(s string) bool {
 	return true
 }
 
-// Normalize 把工具名规整成合法 JS 标识符。
+// Normalize 把工具名规整成合法 JS 标识符**名字**（IdentifierName，可作属性名）。
 //
 // 返回空串表示这个名字**无法**规整（全部字符非法）——调用方必须把它当
 // 「这个名字用不了」处理，不能当合法名字继续用：空名会让程序里的
@@ -81,6 +100,9 @@ func IsJSIdent(s string) bool {
 //
 // 规整不保证唯一：`get-logs` 与 `get_logs` 都得到 `get_logs`。
 // 是否允许由调用方决定（kernel 的 ptc 选择在装配期拒，因为顶替意味着副作用错位）。
+//
+// 保留字原样保留（Normalize("class") == "class"，与 IsJSIdent 同口径——属性名
+// 位置合法）；若下游把净化名当绑定标识符用，须自行避开保留字（见包注释）。
 func Normalize(name string) string {
 	var b []rune
 	started := false
